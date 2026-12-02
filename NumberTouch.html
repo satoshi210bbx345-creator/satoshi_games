@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>じゅんばんに けそう！</title>
+  <style>
+    :root {
+      --bg-color: #fffdf7;
+      --card-bg: #ffffff;
+      --accent-pink: #ff69b4;
+      --soft-pink: #ffe0f0;
+      --accent-cyan: #00acc1;
+      --soft-cyan: #d8f7fc;
+      --text-main: #2b2b2b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-family: "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      transition: background-color 0.3s ease;
+      padding: 10px;
+      user-select: none;
+      overflow-x: hidden;
+    }
+
+    body.state-clear {
+      background-color: var(--soft-pink);
+    }
+
+    body.state-wrong {
+      background-color: var(--soft-cyan);
+    }
+
+    /* お祝い用の星・紙吹雪レイヤー */
+    .celebration-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 50;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -24px;
+      width: 12px;
+      height: 20px;
+      border-radius: 3px;
+      opacity: 0.95;
+      animation: fallConfetti var(--fall-duration, 2.4s) linear var(--fall-delay, 0s) forwards;
+    }
+
+    .star-piece {
+      position: absolute;
+      top: -32px;
+      font-size: var(--star-size, 24px);
+      line-height: 1;
+      animation: fallStar var(--fall-duration, 2.6s) ease-in var(--fall-delay, 0s) forwards;
+    }
+
+    @keyframes fallConfetti {
+      0% {
+        transform: translate3d(0, -20px, 0) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate3d(var(--drift-x, 40px), 105vh, 0) rotate(540deg);
+        opacity: 0.85;
+      }
+    }
+
+    @keyframes fallStar {
+      0% {
+        transform: translate3d(0, -24px, 0) scale(0.7) rotate(0deg);
+        opacity: 1;
+      }
+      50% {
+        transform: translate3d(var(--drift-x, -30px), 50vh, 0) scale(1.15) rotate(180deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translate3d(calc(var(--drift-x, -30px) * 1.4), 105vh, 0) scale(0.9) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    .card {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 720px;
+      max-height: calc(100dvh - 20px);
+      display: flex;
+      flex-direction: column;
+      background: var(--card-bg);
+      border-radius: 24px;
+      padding: 14px 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.08);
+      border: 4px solid #e0e0e0;
+      text-align: center;
+      transition: border-color 0.25s ease;
+      overflow-y: auto;
+    }
+
+    .card.border-pink {
+      border-color: var(--accent-pink);
+    }
+
+    .card.border-cyan {
+      border-color: var(--accent-cyan);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.25rem, 4vw, 1.55rem);
+      line-height: 1.25;
+      flex-shrink: 0;
+    }
+
+    /* ルール説明ボックス */
+    .rule-box {
+      background: #fff9e6;
+      border: 2px solid #ffe082;
+      border-radius: 14px;
+      padding: 6px 12px;
+      margin-bottom: 8px;
+      text-align: left;
+      font-size: 0.82rem;
+      line-height: 1.4;
+      flex-shrink: 0;
+    }
+
+    .rule-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+
+    .rule-toggle {
+      border: 1px solid #e0c068;
+      background: #fff;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .rule-list {
+      margin: 0;
+      padding-left: 1.2em;
+    }
+
+    .rule-box.collapsed .rule-list {
+      display: none;
+    }
+
+    .rule-box.collapsed .rule-header {
+      margin-bottom: 0;
+    }
+
+    /* 難易度切り替え＆ステータス */
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .mode-group {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .mode-btn {
+      border: 2px solid #ddd;
+      background: #f8f9fa;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-weight: bold;
+      font-size: 0.82rem;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mode-btn.active {
+      border-color: #ffb300;
+      background: #fff3cd;
+      color: #333;
+    }
+
+    /* アスリートモード専用スタイル */
+    .mode-btn.athlete-btn {
+      border-color: #ffcdd2;
+      color: #c62828;
+    }
+
+    .mode-btn.athlete-btn.active {
+      border-color: #e53935;
+      background: #ffebee;
+      color: #b71c1c;
+    }
+
+    .status-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .best-guide {
+      background: #fff8e1;
+      border: 2px solid #ffd54f;
+      color: #8d6e00;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 0.84rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .best-reset-btn {
+      border: none;
+      background: #ffe082;
+      color: #6d5300;
+      border-radius: 999px;
+      padding: 2px 6px;
+      font-size: 0.7rem;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .next-guide {
+      background: #ffe0f0;
+      color: #c2185b;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 0.88rem;
+    }
+
+    .feedback-text {
+      min-height: 24px;
+      font-size: clamp(0.95rem, 3.2vw, 1.15rem);
+      font-weight: bold;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .text-pink {
+      color: #e91e8c;
+    }
+
+    .text-cyan {
+      color: #00838f;
+    }
+
+    /* クリアタイム表示バッジ */
+    .clear-time-box {
+      display: none;
+      margin: 0 auto 6px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: #fff0f7;
+      border: 2px solid #ff85c2;
+      color: #c2185b;
+      font-weight: bold;
+      font-size: 0.94rem;
+      flex-shrink: 0;
+    }
+
+    .clear-time-box.show {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      animation: popTime 0.4s ease;
+    }
+
+    .new-record-tag {
+      background: #ff69b4;
+      color: #fff;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+    }
+
+    @keyframes popTime {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+
+    /* ボード枠＆カウントダウンオーバーレイ */
+    .board-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 8px;
+    }
+
+    .board {
+      width: 100%;
+      max-height: 100%;
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 4), 1fr);
+      gap: var(--gap, 8px);
+      background: #f9fafb;
+      border-radius: 18px;
+      padding: 10px;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+
+    .board.locked {
+      filter: blur(2px);
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .board.level-10 {
+      --cols: 4;
+      --gap: 10px;
+      --btn-font: 1.65rem;
+    }
+
+    .board.level-20 {
+      --cols: 6;
+      --gap: 7px;
+      --btn-font: 1.3rem;
+    }
+
+    .board.level-30 {
+      --cols: 6;
+      --gap: 6px;
+      --btn-font: 1.1rem;
+    }
+
+    /* アスリートレベル（1〜50）：PC・タブレット横は10列×5行 */
+    .board.level-50 {
+      --cols: 10;
+      --gap: 5px;
+      --btn-font: 0.98rem;
+      padding: 8px;
+    }
+
+    .countdown-overlay {
+      position: absolute;
+      inset: 0;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.78);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    .countdown-overlay.hidden {
+      display: none;
+    }
+
+    .start-btn {
+      padding: 14px 28px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 999px;
+      background: #ff69b4;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #c94286;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.12s ease;
+    }
+
+    .start-btn:hover {
+      transform: scale(1.04);
+    }
+
+    .start-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #c94286;
+    }
+
+    .countdown-number {
+      font-size: 4rem;
+      font-weight: bold;
+      color: #ff4081;
+      line-height: 1.1;
+      text-shadow: 0 4px 0 #ffe0f0;
+      animation: countPop 0.85s ease;
+    }
+
+    .countdown-number.go {
+      font-size: 2.6rem;
+      color: #0097a7;
+      text-shadow: 0 4px 0 #d8f7fc;
+    }
+
+    @keyframes countPop {
+      0% { transform: scale(0.35); opacity: 0; }
+      45% { transform: scale(1.22); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .cell {
+      width: 100%;
+      height: 100%;
+      min-height: 36px;
+      max-height: 106px;
+      aspect-ratio: 1 / 1;
+      margin: 0 auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .board.level-50 .cell {
+      min-height: 30px;
+      max-height: 62px;
+    }
+
+    .num-circle {
+      width: min(88%, 88px);
+      height: min(88%, 88px);
+      border: none;
+      border-radius: 50%;
+      font-size: clamp(0.9rem, 2.8vw, var(--btn-font, 1.5rem));
+      font-weight: bold;
+      background: #fff3cd;
+      color: #333;
+      box-shadow: 0 4px 0 #e0be52;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.12s ease, opacity 0.25s ease, background-color 0.2s ease;
+    }
+
+    .board.level-50 .num-circle {
+      width: min(92%, 56px);
+      height: min(92%, 56px);
+      box-shadow: 0 3px 0 #e0be52;
+    }
+
+    .num-circle:hover:not(.cleared) {
+      transform: scale(1.06);
+      background: #ffe69c;
+    }
+
+    .num-circle.cleared {
+      background: #ff69b4;
+      color: #fff;
+      box-shadow: none;
+      transform: scale(0.2);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .num-circle.wrong-shake {
+      background: #b2ebf2;
+      animation: wobble 0.35s ease;
+    }
+
+    @keyframes wobble {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .replay-btn {
+      display: none;
+      width: 100%;
+      padding: 11px;
+      font-size: 1.08rem;
+      font-weight: bold;
+      border: none;
+      border-radius: 14px;
+      background: #ff69b4;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #c94286;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      flex-shrink: 0;
+    }
+
+    .replay-btn.show {
+      display: block;
+    }
+
+    /* スマホ縦画面向け */
+    @media (max-width: 520px) {
+      .board.level-10 {
+        --cols: 3;
+      }
+      .board.level-20,
+      .board.level-30 {
+        --cols: 5;
+        --gap: 5px;
+        --btn-font: 1.05rem;
+      }
+      /* スマホ縦のアスリートレベルは5列×10行で押しやすく配置 */
+      .board.level-50 {
+        --cols: 5;
+        --gap: 4px;
+        --btn-font: 0.92rem;
+        padding: 6px;
+      }
+      .cell {
+        min-height: 36px;
+        max-height: 82px;
+      }
+      .board.level-50 .cell {
+        min-height: 28px;
+        max-height: 44px;
+      }
+    }
+
+    /* 横画面タブレット・高さが低い画面向け */
+    @media (max-height: 620px) {
+      body {
+        padding: 6px;
+      }
+      .card {
+        max-height: calc(100dvh - 12px);
+        padding: 10px 14px;
+      }
+      h1 {
+        margin-bottom: 4px;
+      }
+      .rule-box {
+        padding: 4px 10px;
+        margin-bottom: 6px;
+        font-size: 0.78rem;
+      }
+      .cell {
+        min-height: 32px;
+        max-height: 64px;
+      }
+      .board.level-50 .cell {
+        min-height: 26px;
+        max-height: 46px;
+      }
+      .num-circle {
+        box-shadow: 0 3px 0 #e0be52;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="celebration-layer" id="celebrationLayer" aria-hidden="true"></div>
+
+  <div class="card" id="card">
+    <h1>じゅんばんに けそう！</h1>
+
+    <div class="rule-box" id="ruleBox">
+      <div class="rule-header">
+        <span>あそびかた</span>
+        <button type="button" class="rule-toggle" id="ruleToggleBtn" onclick="toggleRule()">かくす</button>
+      </div>
+      <ul class="rule-list">
+        <li><strong>スタート</strong> を おすと カウントダウンの あとに はじまるよ！</li>
+        <li><strong>1</strong> から じゅんばんに かずを おして けしていこう（正解＝<strong>ピンク</strong>／ちがう数字＝<strong>みずいろ</strong>）。</li>
+      </ul>
+    </div>
+
+    <div class="top-controls">
+      <div class="mode-group">
+        <button type="button" class="mode-btn active" id="mode10Btn" onclick="setMaxNumber(10)">1〜10</button>
+        <button type="button" class="mode-btn" id="mode20Btn" onclick="setMaxNumber(20)">1〜20</button>
+        <button type="button" class="mode-btn" id="mode30Btn" onclick="setMaxNumber(30)">1〜30</button>
+        <button type="button" class="mode-btn athlete-btn" id="mode50Btn" onclick="setMaxNumber(50)">アスリート(1〜50)</button>
+      </div>
+      <div class="status-badges">
+        <div class="best-guide">
+          <span id="bestTimeLabel">ベスト：--</span>
+          <button type="button" class="best-reset-btn" onclick="resetBestTime()" title="この難易度のベストタイムを消す">リセット</button>
+        </div>
+        <div class="next-guide" id="nextGuide">つぎは：1</div>
+      </div>
+    </div>
+
+    <div class="feedback-text" id="feedbackText">「ゲームスタート！」を おしてね！</div>
+    <div class="clear-time-box" id="clearTimeBox"></div>
+
+    <div class="board-wrap">
+      <div class="board level-10 locked" id="board"></div>
+      <div class="countdown-overlay" id="countdownOverlay">
+        <button type="button" class="start-btn" id="startBtn" onclick="beginCountdown()">ゲームスタート！</button>
+        <div class="countdown-number" id="countdownDisplay" style="display: none;"></div>
+      </div>
+    </div>
+
+    <button type="button" class="replay-btn" id="replayBtn" onclick="prepareGame()">もういちど あそぶ</button>
+  </div>
+
+  <script>
+    const LEVEL_CONFIG = {
+      10: { totalCells: 12, className: "level-10", label: "1〜10" },
+      20: { totalCells: 24, className: "level-20", label: "1〜20" },
+      30: { totalCells: 36, className: "level-30", label: "1〜30" },
+      50: { totalCells: 50, className: "level-50", label: "アスリート(1〜50)" }
+    };
+
+    const STORAGE_KEY = "number_clear_best_times_v1";
+
+    let maxNumber = 10;
+    let targetNumber = 1;
+    let isCleared = false;
+    let isPlaying = false;
+    let isCountingDown = false;
+    let startTime = 0;
+    let countdownTimers = [];
+
+    function clearCountdownTimers() {
+      countdownTimers.forEach((id) => clearTimeout(id));
+      countdownTimers = [];
+    }
+
+    function loadBestTimes() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveBestTime(level, timeSec) {
+      try {
+        const data = loadBestTimes();
+        data[String(level)] = timeSec;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    function updateBestTimeDisplay() {
+      const data = loadBestTimes();
+      const best = data[String(maxNumber)];
+      const labelEl = document.getElementById("bestTimeLabel");
+      labelEl.textContent = typeof best === "number" ? `ベスト：${best.toFixed(1)}びょう` : "ベスト：--";
+    }
+
+    function resetBestTime() {
+      const levelLabel = LEVEL_CONFIG[maxNumber].label;
+      const ok = window.confirm(`「${levelLabel}」の ベストタイムを けしますか？`);
+      if (!ok) return;
+
+      try {
+        const data = loadBestTimes();
+        delete data[String(maxNumber)];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        // ignore
+      }
+      updateBestTimeDisplay();
+    }
+
+    function toggleRule() {
+      const ruleBox = document.getElementById("ruleBox");
+      const btn = document.getElementById("ruleToggleBtn");
+      const collapsed = ruleBox.classList.toggle("collapsed");
+      btn.textContent = collapsed ? "みる" : "かくす";
+    }
+
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = "sine", delay = 0, gainPeak = 0.15) {
+      const ctx = getAudioCtx();
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function seCountTick(num) {
+      const freqMap = { 3: 440, 2: 554.37, 1: 659.25 };
+      playTone(freqMap[num] || 440, 0.16, "triangle", 0, 0.15);
+    }
+
+    function seCountGo() {
+      playTone(783.99, 0.12, "triangle", 0, 0.18);
+      playTone(1046.5, 0.25, "triangle", 0.1, 0.2);
+    }
+
+    function sePopStep(step, total) {
+      const baseFreq = 440 + (step / total) * 440;
+      playTone(baseFreq, 0.12, "triangle", 0, 0.15);
+    }
+
+    function seWrong() {
+      playTone(280, 0.16, "sine", 0, 0.13);
+    }
+
+    function seAllClear(isNewRecord) {
+      playTone(523.25, 0.12, "triangle", 0, 0.18);
+      playTone(659.25, 0.12, "triangle", 0.11, 0.18);
+      playTone(783.99, 0.12, "triangle", 0.22, 0.18);
+      playTone(1046.5, 0.32, "triangle", 0.33, 0.2);
+      if (isNewRecord) {
+        playTone(1318.5, 0.35, "triangle", 0.48, 0.2);
+      }
+    }
+
+    function clearCelebration() {
+      document.getElementById("celebrationLayer").innerHTML = "";
+    }
+
+    function launchCelebration() {
+      const layer = document.getElementById("celebrationLayer");
+      layer.innerHTML = "";
+
+      const colors = ["#ff69b4", "#ffd54f", "#4dd0e1", "#ff8a65", "#ba68c8", "#81c784"];
+      const starSymbols = ["★", "✦", "⭐"];
+
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement("div");
+        piece.className = "confetti-piece";
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.setProperty("--fall-duration", `${1.8 + Math.random() * 1.4}s`);
+        piece.style.setProperty("--fall-delay", `${Math.random() * 0.55}s`);
+        piece.style.setProperty("--drift-x", `${(Math.random() - 0.5) * 140}px`);
+        layer.appendChild(piece);
+      }
+
+      for (let i = 0; i < 18; i++) {
+        const star = document.createElement("div");
+        star.className = "star-piece";
+        star.textContent = starSymbols[i % starSymbols.length];
+        star.style.left = `${Math.random() * 100}%`;
+        star.style.color = colors[(i + 1) % colors.length];
+        star.style.setProperty("--star-size", `${20 + Math.floor(Math.random() * 14)}px`);
+        star.style.setProperty("--fall-duration", `${2.1 + Math.random() * 1.3}s`);
+        star.style.setProperty("--fall-delay", `${Math.random() * 0.65}s`);
+        star.style.setProperty("--drift-x", `${(Math.random() - 0.5) * 120}px`);
+        layer.appendChild(star);
+      }
+    }
+
+    function shuffle(array) {
+      const arr = [...array];
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    function setMaxNumber(num) {
+      maxNumber = num;
+      document.getElementById("mode10Btn").classList.toggle("active", num === 10);
+      document.getElementById("mode20Btn").classList.toggle("active", num === 20);
+      document.getElementById("mode30Btn").classList.toggle("active", num === 30);
+      document.getElementById("mode50Btn").classList.toggle("active", num === 50);
+      prepareGame();
+    }
+
+    function buildBoard() {
+      const config = LEVEL_CONFIG[maxNumber];
+      const boardEl = document.getElementById("board");
+      boardEl.className = `board ${config.className} locked`;
+      boardEl.innerHTML = "";
+
+      const items = [];
+      for (let n = 1; n <= maxNumber; n++) {
+        items.push(n);
+      }
+      while (items.length < config.totalCells) {
+        items.push(null);
+      }
+
+      const shuffled = shuffle(items);
+
+      shuffled.forEach((num) => {
+        const cell = document.createElement("div");
+        cell.className = "cell";
+
+        if (num !== null) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "num-circle";
+          btn.textContent = num;
+          btn.addEventListener("click", () => handleSelect(num, btn));
+          cell.appendChild(btn);
+        }
+
+        boardEl.appendChild(cell);
+      });
+    }
+
+    function prepareGame() {
+      clearCountdownTimers();
+      targetNumber = 1;
+      isCleared = false;
+      isPlaying = false;
+      isCountingDown = false;
+
+      clearCelebration();
+      updateBestTimeDisplay();
+
+      document.body.classList.remove("state-clear", "state-wrong");
+      const card = document.getElementById("card");
+      card.classList.remove("border-pink", "border-cyan");
+
+      document.getElementById("nextGuide").textContent = `つぎは：${targetNumber}`;
+      const feedbackEl = document.getElementById("feedbackText");
+      feedbackEl.className = "feedback-text";
+      feedbackEl.textContent = maxNumber === 50
+        ? "アスリートレベル！ 「ゲームスタート！」を おしてね！"
+        : "「ゲームスタート！」を おしてね！";
+
+      const timeBox = document.getElementById("clearTimeBox");
+      timeBox.classList.remove("show");
+      timeBox.innerHTML = "";
+
+      document.getElementById("replayBtn").classList.remove("show");
+
+      buildBoard();
+
+      const overlay = document.getElementById("countdownOverlay");
+      const startBtn = document.getElementById("startBtn");
+      const countEl = document.getElementById("countdownDisplay");
+      overlay.classList.remove("hidden");
+      startBtn.style.display = "inline-block";
+      countEl.style.display = "none";
+    }
+
+    function showCountStep(label, isGo = false) {
+      const countEl = document.getElementById("countdownDisplay");
+      countEl.style.display = "block";
+      countEl.className = isGo ? "countdown-number go" : "countdown-number";
+      countEl.textContent = label;
+      countEl.style.animation = "none";
+      void countEl.offsetWidth;
+      countEl.style.animation = "countPop 0.85s ease";
+    }
+
+    // スタートボタン押下 → 1カウント1秒で 3, 2, 1, スタート！
+    function beginCountdown() {
+      if (isCountingDown || isPlaying) return;
+      clearCountdownTimers();
+      isCountingDown = true;
+
+      const startBtn = document.getElementById("startBtn");
+      const feedbackEl = document.getElementById("feedbackText");
+      startBtn.style.display = "none";
+      feedbackEl.className = "feedback-text";
+      feedbackEl.textContent = "じゅんびは いいかな？";
+
+      showCountStep("3", false);
+      seCountTick(3);
+
+      countdownTimers.push(setTimeout(() => {
+        showCountStep("2", false);
+        seCountTick(2);
+      }, 1000));
+
+      countdownTimers.push(setTimeout(() => {
+        showCountStep("1", false);
+        seCountTick(1);
+      }, 2000));
+
+      countdownTimers.push(setTimeout(() => {
+        showCountStep("スタート！", true);
+        seCountGo();
+        feedbackEl.textContent = "「1」を さがして おしてね！";
+      }, 3000));
+
+      countdownTimers.push(setTimeout(() => {
+        document.getElementById("countdownOverlay").classList.add("hidden");
+        document.getElementById("board").classList.remove("locked");
+        isCountingDown = false;
+        isPlaying = true;
+        startTime = performance.now();
+      }, 3800));
+    }
+
+    function handleSelect(num, btn) {
+      if (!isPlaying || isCleared || btn.classList.contains("cleared")) return;
+
+      const card = document.getElementById("card");
+      const feedbackEl = document.getElementById("feedbackText");
+
+      if (num === targetNumber) {
+        btn.classList.add("cleared");
+        document.body.classList.remove("state-wrong");
+        card.classList.remove("border-cyan");
+        card.classList.add("border-pink");
+
+        sePopStep(num, maxNumber);
+
+        if (targetNumber === maxNumber) {
+          isCleared = true;
+          isPlaying = false;
+          const elapsedNum = Number(((performance.now() - startTime) / 1000).toFixed(1));
+          const currentBest = loadBestTimes()[String(maxNumber)];
+          const isNewRecord = typeof currentBest !== "number" || elapsedNum < currentBest;
+
+          if (isNewRecord) {
+            saveBestTime(maxNumber, elapsedNum);
+            updateBestTimeDisplay();
+          }
+
+          document.body.classList.add("state-clear");
+          document.getElementById("nextGuide").textContent = "クリア！";
+          feedbackEl.className = "feedback-text text-pink";
+          feedbackEl.textContent = maxNumber === 50
+            ? "アスリートレベル クリア！！ 1〜50まで ぜんぶ けせたね！"
+            : `すごい！ 1〜${maxNumber}まで ぜんぶ けせたね！`;
+
+          const timeBox = document.getElementById("clearTimeBox");
+          timeBox.innerHTML = isNewRecord
+            ? `<span>タイム：${elapsedNum.toFixed(1)} びょう</span><span class="new-record-tag">ベストこうしん！</span>`
+            : `<span>タイム：${elapsedNum.toFixed(1)} びょう</span>`;
+          timeBox.classList.add("show");
+
+          seAllClear(isNewRecord);
+          launchCelebration();
+          document.getElementById("replayBtn").classList.add("show");
+        } else {
+          targetNumber += 1;
+          document.getElementById("nextGuide").textContent = `つぎは：${targetNumber}`;
+          feedbackEl.className = "feedback-text text-pink";
+          feedbackEl.textContent = `いいね！ つぎは「${targetNumber}」だよ！`;
+        }
+      } else {
+        document.body.classList.remove("state-clear");
+        document.body.classList.add("state-wrong");
+        card.classList.remove("border-pink");
+        card.classList.add("border-cyan");
+
+        btn.classList.remove("wrong-shake");
+        void btn.offsetWidth;
+        btn.classList.add("wrong-shake");
+
+        seWrong();
+        feedbackEl.className = "feedback-text text-cyan";
+        feedbackEl.textContent = `おっと！ いまは「${targetNumber}」を さがそう！`;
+      }
+    }
+
+    prepareGame();
+  </script>
+</body>
+</html>
