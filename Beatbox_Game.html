@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>まねっこ＆フリー ビートパッド（ドラム＋効果音）</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px;
+      background-color: #11131a;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* 上部コントロールエリア */
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 720px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mode-switch, .kit-switch {
+      display: flex;
+      background: #1c202e;
+      padding: 3px;
+      border-radius: 10px;
+      gap: 3px;
+    }
+
+    .mode-btn, .kit-btn {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .mode-btn.active {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+
+    .kit-btn.active {
+      background: #ec4899;
+      color: #ffffff;
+    }
+
+    .diff-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: #1c202e;
+      padding: 3px;
+      border-radius: 10px;
+    }
+
+    .diff-btn {
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .diff-btn.active {
+      background: #10b981;
+      color: #ffffff;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* まねっこ用ステータスパネル */
+    .status-panel {
+      background: #1c202e;
+      border-radius: 14px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 52px;
+    }
+
+    .status-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .status-text {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: #f8fafc;
+      letter-spacing: 0.03em;
+    }
+
+    .sub-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+
+    .progress-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      min-height: 14px;
+    }
+
+    .p-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #334155;
+      border: 2px solid #64748b;
+      transition: transform 0.12s, background-color 0.12s, border-color 0.12s;
+    }
+
+    .p-dot.done {
+      background: #38bdf8;
+      border-color: #7dd3fc;
+      transform: scale(1.15);
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    .act-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .act-btn:active {
+      transform: scale(0.95);
+    }
+
+    .act-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .btn-listen {
+      background: #f59e0b;
+      color: #11131a;
+    }
+
+    .btn-start {
+      background: #38bdf8;
+      color: #0f172a;
+    }
+
+    /* フリー演奏用コントロールパネル */
+    .free-panel {
+      background: #1c202e;
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 52px;
+      flex-wrap: wrap;
+    }
+
+    .free-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .loop-btn {
+      background: #3b82f6;
+      color: white;
+      border: none;
+      border-radius: 9px;
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    .loop-btn.playing {
+      background: #ef4444;
+    }
+
+    .loop-btn:active {
+      transform: scale(0.96);
+    }
+
+    .pattern-select {
+      background: #282e42;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .beat-dots {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .b-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #2d3348;
+      transition: transform 0.08s, background-color 0.08s;
+    }
+
+    .b-dot.active {
+      background: #38bdf8;
+      transform: scale(1.3);
+      box-shadow: 0 0 8px #38bdf8;
+    }
+
+    .b-dot.accent.active {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b;
+    }
+
+    .bpm-control {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #cbd5e1;
+    }
+
+    input[type="range"] {
+      width: 82px;
+      accent-color: #38bdf8;
+    }
+
+    /* メインの9パッド（3×3）エリア */
+    .pad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+      flex: 1;
+      max-width: 720px;
+      width: 100%;
+      margin: 10px auto;
+      touch-action: manipulation;
+    }
+
+    .pad {
+      border: none;
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      position: relative;
+      padding: 6px;
+      transition: transform 0.05s ease-out, filter 0.05s ease-out, box-shadow 0.05s ease-out, opacity 0.2s;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+      text-align: center;
+    }
+
+    .pad.dimmed {
+      opacity: 0.22;
+      pointer-events: none;
+      box-shadow: none;
+    }
+
+    .pad-icon {
+      font-size: 1.4rem;
+      line-height: 1;
+    }
+
+    .pad-label {
+      font-size: 0.9rem;
+      font-weight: 800;
+      line-height: 1.15;
+      word-break: keep-all;
+    }
+
+    .pad-sub {
+      font-size: 0.68rem;
+      opacity: 0.85;
+      font-weight: bold;
+    }
+
+    .key-badge {
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: 0.62rem;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 2px 5px;
+      border-radius: 5px;
+      opacity: 0.75;
+    }
+
+    /* ドラムセット用カラー */
+    .cymbal-crash { background: linear-gradient(145deg, #f59e0b, #b45309); }
+    .hihat-open   { background: linear-gradient(145deg, #f97316, #c2410c); }
+    .sfx-pad      { background: linear-gradient(145deg, #ec4899, #9d174d); }
+    .tom-high     { background: linear-gradient(145deg, #14b8a6, #0f766e); }
+    .tom-low      { background: linear-gradient(145deg, #10b981, #047857); }
+    .tom-floor    { background: linear-gradient(145deg, #059669, #065f46); }
+    .hihat-closed { background: linear-gradient(145deg, #eab308, #a16207); }
+    .snare        { background: linear-gradient(145deg, #3b82f6, #1d4ed8); }
+    .kick         { background: linear-gradient(145deg, #f43f5e, #be123c); }
+
+    /* 効果音セット用カラー */
+    .sfx-laser    { background: linear-gradient(145deg, #06b6d4, #0e7490); }
+    .sfx-jump     { background: linear-gradient(145deg, #3b82f6, #1d4ed8); }
+    .sfx-chime    { background: linear-gradient(145deg, #eab308, #a16207); }
+    .sfx-warp     { background: linear-gradient(145deg, #14b8a6, #0f766e); }
+    .sfx-powerup  { background: linear-gradient(145deg, #ec4899, #be185d); }
+    .sfx-boo      { background: linear-gradient(145deg, #8b5cf6, #5b21b6); }
+    .sfx-boom     { background: linear-gradient(145deg, #ef4444, #991b1b); }
+    .sfx-spring   { background: linear-gradient(145deg, #10b981, #047857); }
+    .sfx-clap     { background: linear-gradient(145deg, #f59e0b, #b45309); }
+
+    .pad.active {
+      transform: scale(0.95) translateY(3px);
+      filter: brightness(1.32);
+      box-shadow: 0 2px 16px rgba(255, 255, 255, 0.5);
+    }
+
+    .footer-hint {
+      text-align: center;
+      font-size: 0.74rem;
+      color: #94a3b8;
+    }
+
+    @media (max-width: 520px) {
+      .pad-label { font-size: 0.8rem; }
+      .key-badge { display: none; }
+      .act-btn { padding: 7px 10px; font-size: 0.78rem; }
+      input[type="range"] { width: 62px; }
+      .beat-dots { gap: 5px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="top-bar">
+      <!-- モード切替（まねっこ / フリー演奏） -->
+      <div class="mode-switch">
+        <button id="modeManekko" class="mode-btn active">まねっこ</button>
+        <button id="modeFree" class="mode-btn">フリー演奏</button>
+      </div>
+
+      <!-- まねっこ用：難易度切替 -->
+      <div id="diffGroup" class="diff-group">
+        <button class="diff-btn active" data-diff="easy">かんたん</button>
+        <button class="diff-btn" data-diff="normal">ふつう</button>
+        <button class="diff-btn" data-diff="hard">むずかしい</button>
+      </div>
+
+      <!-- フリー演奏用：ドラム／効果音セット切替 -->
+      <div id="kitGroup" class="kit-switch hidden">
+        <button id="kitDrum" class="kit-btn active">🥁 ドラム</button>
+        <button id="kitSfx" class="kit-btn">✨ こうかおん</button>
+      </div>
+    </div>
+
+    <!-- まねっこモード用パネル -->
+    <div id="manekkoPanel" class="status-panel">
+      <div class="status-left">
+        <div id="statusText" class="status-text">「スタート」をおしてね！</div>
+        <div class="sub-info">
+          <span id="levelLabel">レベル 1</span>
+          <div id="progressDots" class="progress-dots"></div>
+        </div>
+      </div>
+
+      <div class="action-btns">
+        <button id="listenBtn" class="act-btn btn-listen" disabled>もういちど</button>
+        <button id="startBtn" class="act-btn btn-start">スタート</button>
+      </div>
+    </div>
+
+    <!-- フリー演奏モード用パネル（ガイドビート・パターン切替・BPM） -->
+    <div id="freePanel" class="free-panel hidden">
+      <div class="free-left">
+        <button id="loopToggle" class="loop-btn">▶ ガイド</button>
+        <select id="patternSelect" class="pattern-select" aria-label="ガイドビートパターン">
+          <option value="eightBeat">8ビート</option>
+          <option value="fourOnFloor">4つ打ち</option>
+          <option value="funky">ファンキー</option>
+        </select>
+      </div>
+
+      <div class="beat-dots" id="beatDots">
+        <div class="b-dot accent"></div>
+        <div class="b-dot"></div>
+        <div class="b-dot"></div>
+        <div class="b-dot"></div>
+      </div>
+
+      <div class="bpm-control">
+        <span>BPM: <strong id="bpmValue">115</strong></span>
+        <input id="bpmSlider" type="range" min="65" max="165" value="115" />
+      </div>
+    </div>
+  </div>
+
+  <!-- パッド1：ドラムセット9パッド -->
+  <div id="drumGrid" class="pad-grid">
+    <button class="pad cymbal-crash" data-sound="crash" data-key="q">
+      <span class="key-badge">Q</span>
+      <span class="pad-icon">💥</span>
+      <span class="pad-label">クラッシュ<br>シンバル</span>
+      <span class="pad-sub">CRASH</span>
+    </button>
+
+    <button class="pad hihat-open" data-sound="openHH" data-key="w">
+      <span class="key-badge">W</span>
+      <span class="pad-icon">🔓</span>
+      <span class="pad-label">オープン<br>ハイハット</span>
+      <span class="pad-sub">OPEN HH</span>
+    </button>
+
+    <button class="pad sfx-pad" data-sound="sfx" data-key="e">
+      <span class="key-badge">E</span>
+      <span class="pad-icon">✨</span>
+      <span class="pad-label">こうかおん<br>(ピコーン)</span>
+      <span class="pad-sub">SFX</span>
+    </button>
+
+    <button class="pad tom-high" data-sound="tomHigh" data-key="a">
+      <span class="key-badge">A</span>
+      <span class="pad-icon">🥁</span>
+      <span class="pad-label">タム<br>(High)</span>
+      <span class="pad-sub">HIGH TOM</span>
+    </button>
+
+    <button class="pad tom-low" data-sound="tomLow" data-key="s">
+      <span class="key-badge">S</span>
+      <span class="pad-icon">🥁</span>
+      <span class="pad-label">タム<br>(Low)</span>
+      <span class="pad-sub">LOW TOM</span>
+    </button>
+
+    <button class="pad tom-floor" data-sound="tomFloor" data-key="d">
+      <span class="key-badge">D</span>
+      <span class="pad-icon">🛢️</span>
+      <span class="pad-label">タム<br>(Floor)</span>
+      <span class="pad-sub">FLOOR TOM</span>
+    </button>
+
+    <button class="pad hihat-closed" data-sound="closedHH" data-key="z">
+      <span class="key-badge">Z</span>
+      <span class="pad-icon">🔒</span>
+      <span class="pad-label">クローズ<br>ハイハット</span>
+      <span class="pad-sub">CLOSED HH</span>
+    </button>
+
+    <button class="pad snare" data-sound="snare" data-key="x">
+      <span class="key-badge">X</span>
+      <span class="pad-icon">⚡</span>
+      <span class="pad-label">スネア</span>
+      <span class="pad-sub">SNARE</span>
+    </button>
+
+    <button class="pad kick" data-sound="kick" data-key="c">
+      <span class="key-badge">C</span>
+      <span class="pad-icon">🔥</span>
+      <span class="pad-label">キック</span>
+      <span class="pad-sub">KICK</span>
+    </button>
+  </div>
+
+  <!-- パッド2：効果音セット9パッド -->
+  <div id="sfxGrid" class="pad-grid hidden">
+    <button class="pad sfx-laser" data-sound="laser" data-key="q">
+      <span class="key-badge">Q</span>
+      <span class="pad-icon">🔫</span>
+      <span class="pad-label">レーザー<br>(ピューン！)</span>
+      <span class="pad-sub">LASER</span>
+    </button>
+
+    <button class="pad sfx-jump" data-sound="jump" data-key="w">
+      <span class="key-badge">W</span>
+      <span class="pad-icon">🦘</span>
+      <span class="pad-label">ジャンプ<br>(ピョーン！)</span>
+      <span class="pad-sub">JUMP</span>
+    </button>
+
+    <button class="pad sfx-chime" data-sound="chime" data-key="e">
+      <span class="key-badge">E</span>
+      <span class="pad-icon">🌟</span>
+      <span class="pad-label">きらりん<br>(シャキーン♪)</span>
+      <span class="pad-sub">CHIME</span>
+    </button>
+
+    <button class="pad sfx-warp" data-sound="warp" data-key="a">
+      <span class="key-badge">A</span>
+      <span class="pad-icon">💨</span>
+      <span class="pad-label">ワープ・かぜ<br>(シューッ！)</span>
+      <span class="pad-sub">WARP</span>
+    </button>
+
+    <button class="pad sfx-powerup" data-sound="powerup" data-key="s">
+      <span class="key-badge">S</span>
+      <span class="pad-icon">⬆️</span>
+      <span class="pad-label">パワーアップ<br>(ピロリンッ♪)</span>
+      <span class="pad-sub">POWER UP</span>
+    </button>
+
+    <button class="pad sfx-boo" data-sound="boo" data-key="d">
+      <span class="key-badge">D</span>
+      <span class="pad-icon">📯</span>
+      <span class="pad-label">おとぼけ<br>(ブーブー)</span>
+      <span class="pad-sub">BUZZ</span>
+    </button>
+
+    <button class="pad sfx-boom" data-sound="boom" data-key="z">
+      <span class="key-badge">Z</span>
+      <span class="pad-icon">💣</span>
+      <span class="pad-label">どーん<br>(ズシーン！)</span>
+      <span class="pad-sub">IMPACT</span>
+    </button>
+
+    <button class="pad sfx-spring" data-sound="spring" data-key="x">
+      <span class="key-badge">X</span>
+      <span class="pad-icon">🌀</span>
+      <span class="pad-label">ばね<br>(ボヨヨン♪)</span>
+      <span class="pad-sub">SPRING</span>
+    </button>
+
+    <button class="pad sfx-clap" data-sound="clap" data-key="c">
+      <span class="key-badge">C</span>
+      <span class="pad-icon">👏</span>
+      <span class="pad-label">クラップ<br>(パン！)</span>
+      <span class="pad-sub">CLAP</span>
+    </button>
+  </div>
+
+  <div class="footer-hint">
+    PCキー: [Q W E] [A S D] [Z X C] ／ 同時押し・連打OK！
+  </div>
+
+  <script>
+    /* ==========================================
+       1. Web Audio API 音源生成＆音量バランス管理
+       ========================================== */
+    let audioCtx = null;
+    let masterOut = null;
+    let noiseBuffer = null;
+    let activeOpenHHGain = null;
+
+    // 全要素共通の音量バランス倍率
+    // ・kick / tomLow / tomFloor はしっかり上げる
+    // ・その他（ハイハット・シンバル・クラップ・高音/鋭いSFX等）は控えめに下げる
+    const SOUND_BALANCE = {
+      // ドラム（上げる系）
+      kick:     1.35,
+      tomLow:   1.30,
+      tomFloor: 1.38,
+
+      // ドラム（下げる・整える系）
+      tomHigh:  0.88,
+      snare:    0.82,
+      closedHH: 0.58,
+      openHH:   0.62,
+      crash:    0.60,
+      sfx:      0.72,
+
+      // 効果音セット（どーんは低音系なのでやや高め、その他は耳に痛くないよう抑えめ）
+      boom:     1.18,
+      boo:      0.78,
+      spring:   0.72,
+      jump:     0.68,
+      powerup:  0.62,
+      warp:     0.65,
+      chime:    0.58,
+      clap:     0.66,
+      laser:    0.55,
+
+      // ファンファーレ
+      fanfare:  0.68
+    };
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+
+        // 低音ブースト時の音割れを防ぐコンプレッサーを出力段に配置
+        const compressor = audioCtx.createDynamicsCompressor();
+        compressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
+        compressor.knee.setValueAtTime(18, audioCtx.currentTime);
+        compressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+        compressor.attack.setValueAtTime(0.004, audioCtx.currentTime);
+        compressor.release.setValueAtTime(0.14, audioCtx.currentTime);
+
+        masterOut = audioCtx.createGain();
+        masterOut.gain.setValueAtTime(1.0, audioCtx.currentTime);
+
+        masterOut.connect(compressor);
+        compressor.connect(audioCtx.destination);
+
+        noiseBuffer = createNoiseBuffer();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function createNoiseBuffer() {
+      const bufferSize = audioCtx.sampleRate * 2.0;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+      return buffer;
+    }
+
+    function getBalancedGain(soundName, volume = 1.0) {
+      const mult = SOUND_BALANCE[soundName] ?? 1.0;
+      return volume * mult;
+    }
+
+    /* --- ドラム音 --- */
+    function playKick(volume = 1.0) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('kick', volume);
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+
+      gain.gain.setValueAtTime(1.0 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+      osc.connect(gain);
+      gain.connect(masterOut);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    }
+
+    function playSnare(volume = 1.0) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('snare', volume);
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(1850, now);
+      filter.Q.setValueAtTime(0.85, now);
+
+      const noiseGain = audioCtx.createGain();
+      noiseGain.gain.setValueAtTime(0.85 * g, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(masterOut);
+
+      const osc = audioCtx.createOscillator();
+      const oscGain = audioCtx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(215, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.09);
+
+      oscGain.gain.setValueAtTime(0.65 * g, now);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+
+      osc.connect(oscGain);
+      oscGain.connect(masterOut);
+
+      noise.start(now);
+      noise.stop(now + 0.19);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    }
+
+    function chokeOpenHH(now) {
+      if (activeOpenHHGain) {
+        try {
+          activeOpenHHGain.gain.cancelScheduledValues(now);
+          activeOpenHHGain.gain.setValueAtTime(activeOpenHHGain.gain.value, now);
+          activeOpenHHGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+        } catch (e) {}
+        activeOpenHHGain = null;
+      }
+    }
+
+    function playClosedHH(volume = 1.0, choke = true) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      if (choke) chokeOpenHH(now);
+      const g = getBalancedGain('closedHH', volume);
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(7500, now);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.55 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterOut);
+      noise.start(now);
+      noise.stop(now + 0.065);
+    }
+
+    function playOpenHH(volume = 1.0) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      chokeOpenHH(now);
+      const g = getBalancedGain('openHH', volume);
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(6800, now);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.5 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterOut);
+
+      activeOpenHHGain = gain;
+      noise.start(now);
+      noise.stop(now + 0.43);
+    }
+
+    function playTom(soundKey, startFreq, endFreq, duration, volume = 1.0) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain(soundKey, volume);
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(startFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration * 0.75);
+
+      gain.gain.setValueAtTime(0.88 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      const attackOsc = audioCtx.createOscillator();
+      const attackGain = audioCtx.createGain();
+      attackOsc.type = 'triangle';
+      attackOsc.frequency.setValueAtTime(startFreq * 1.45, now);
+      attackOsc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.05);
+
+      attackGain.gain.setValueAtTime(0.35 * g, now);
+      attackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+      osc.connect(gain);
+      gain.connect(masterOut);
+      attackOsc.connect(attackGain);
+      attackGain.connect(masterOut);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.01);
+      attackOsc.start(now);
+      attackOsc.stop(now + 0.07);
+    }
+
+    function playCrash(volume = 1.0) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('crash', volume);
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const highpass = audioCtx.createBiquadFilter();
+      highpass.type = 'highpass';
+      highpass.frequency.setValueAtTime(3400, now);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.68 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.35);
+
+      noise.connect(highpass);
+      highpass.connect(gain);
+      gain.connect(masterOut);
+
+      const freqs = [587, 845, 1180];
+      freqs.forEach((f) => {
+        const osc = audioCtx.createOscillator();
+        const oscGain = audioCtx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(f, now);
+
+        oscGain.gain.setValueAtTime(0.04 * g, now);
+        oscGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+        osc.connect(oscGain);
+        oscGain.connect(masterOut);
+        osc.start(now);
+        osc.stop(now + 0.66);
+      });
+
+      noise.start(now);
+      noise.stop(now + 1.36);
+    }
+
+    function playSfx(volume = 1.0) {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('sfx', volume);
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(1480, now + 0.14);
+
+      gain.gain.setValueAtTime(0.55 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+
+      osc.connect(gain);
+      gain.connect(masterOut);
+      osc.start(now);
+      osc.stop(now + 0.33);
+    }
+
+    /* --- 効果音セット9種 --- */
+    function playLaser() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('laser', 1.0);
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(1650, now);
+      osc.frequency.exponentialRampToValueAtTime(160, now + 0.24);
+
+      gain.gain.setValueAtTime(0.45 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+
+      osc.connect(gain);
+      gain.connect(masterOut);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    }
+
+    function playJump() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('jump', 1.0);
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.18);
+
+      gain.gain.setValueAtTime(0.65 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+      osc.connect(gain);
+      gain.connect(masterOut);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    }
+
+    function playChime() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('chime', 1.0);
+
+      const freqs = [1046.5, 1318.5, 1567.98, 2093.0];
+      freqs.forEach((f, i) => {
+        const start = now + i * 0.045;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, start);
+
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.4 * g, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.32);
+
+        osc.connect(gain);
+        gain.connect(masterOut);
+        osc.start(start);
+        osc.stop(start + 0.34);
+      });
+    }
+
+    function playWarp() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('warp', 1.0);
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(600, now);
+      filter.frequency.exponentialRampToValueAtTime(5200, now + 0.14);
+      filter.frequency.exponentialRampToValueAtTime(1400, now + 0.32);
+      filter.Q.setValueAtTime(3.2, now);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.75 * g, now + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterOut);
+      noise.start(now);
+      noise.stop(now + 0.35);
+    }
+
+    function playPowerup() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('powerup', 1.0);
+
+      const notes = [587.33, 783.99, 987.77, 1174.66];
+      notes.forEach((freq, idx) => {
+        const start = now + idx * 0.055;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.22 * g, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
+
+        osc.connect(gain);
+        gain.connect(masterOut);
+        osc.start(start);
+        osc.stop(start + 0.17);
+      });
+    }
+
+    function playBoo() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('boo', 1.0);
+
+      const osc = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.linearRampToValueAtTime(125, now + 0.28);
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(480, now);
+
+      gain.gain.setValueAtTime(0.55 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+      osc.connect(filter);
+      filter.connect(gain);
+      gain.connect(masterOut);
+      osc.start(now);
+      osc.stop(now + 0.31);
+    }
+
+    function playBoom() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('boom', 1.0);
+
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(110, now);
+      osc.frequency.exponentialRampToValueAtTime(28, now + 0.55);
+
+      gain.gain.setValueAtTime(1.0 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = noiseBuffer;
+      const lp = audioCtx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(380, now);
+
+      const nGain = audioCtx.createGain();
+      nGain.gain.setValueAtTime(0.65 * g, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+      osc.connect(gain);
+      gain.connect(masterOut);
+      noise.connect(lp);
+      lp.connect(nGain);
+      nGain.connect(masterOut);
+
+      osc.start(now);
+      osc.stop(now + 0.62);
+      noise.start(now);
+      noise.stop(now + 0.46);
+    }
+
+    function playSpring() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('spring', 1.0);
+
+      const osc = audioCtx.createOscillator();
+      const lfo = audioCtx.createOscillator();
+      const lfoGain = audioCtx.createGain();
+      const gain = audioCtx.createGain();
+
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.linearRampToValueAtTime(480, now + 0.35);
+
+      lfo.type = 'sine';
+      lfo.frequency.setValueAtTime(22, now);
+      lfoGain.gain.setValueAtTime(85, now);
+
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+
+      gain.gain.setValueAtTime(0.6 * g, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+      osc.connect(gain);
+      gain.connect(masterOut);
+
+      osc.start(now);
+      lfo.start(now);
+      osc.stop(now + 0.43);
+      lfo.stop(now + 0.43);
+    }
+
+    function playClap() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('clap', 1.0);
+
+      const offsets = [0, 0.011, 0.022];
+      offsets.forEach((offset, idx) => {
+        const start = now + offset;
+        const isLast = idx === offsets.length - 1;
+        const duration = isLast ? 0.16 : 0.025;
+
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const bandpass = audioCtx.createBiquadFilter();
+        bandpass.type = 'bandpass';
+        bandpass.frequency.setValueAtTime(1350, start);
+        bandpass.Q.setValueAtTime(1.1, start);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime((isLast ? 0.85 : 0.65) * g, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+
+        noise.connect(bandpass);
+        bandpass.connect(gain);
+        gain.connect(masterOut);
+
+        noise.start(start);
+        noise.stop(start + duration + 0.01);
+      });
+    }
+
+    function playFanfare() {
+      initAudio();
+      const now = audioCtx.currentTime;
+      const g = getBalancedGain('fanfare', 1.0);
+
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const start = now + idx * 0.09;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, start);
+
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(0.45 * g, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.28);
+
+        osc.connect(gain);
+        gain.connect(masterOut);
+        osc.start(start);
+        osc.stop(start + 0.3);
+      });
+    }
+
+    function triggerSound(soundName, volume = 1.0) {
+      switch (soundName) {
+        case 'kick':     playKick(volume); break;
+        case 'snare':    playSnare(volume); break;
+        case 'closedHH': playClosedHH(volume, true); break;
+        case 'openHH':   playOpenHH(volume); break;
+        case 'tomHigh':  playTom('tomHigh', 260, 145, 0.26, volume); break;
+        case 'tomLow':   playTom('tomLow', 195, 105, 0.32, volume); break;
+        case 'tomFloor': playTom('tomFloor', 135, 65, 0.42, volume); break;
+        case 'crash':    playCrash(volume); break;
+        case 'sfx':      playSfx(volume); break;
+        case 'laser':    playLaser(); break;
+        case 'jump':     playJump(); break;
+        case 'chime':    playChime(); break;
+        case 'warp':     playWarp(); break;
+        case 'powerup':  playPowerup(); break;
+        case 'boo':      playBoo(); break;
+        case 'boom':     playBoom(); break;
+        case 'spring':   playSpring(); break;
+        case 'clap':     playClap(); break;
+      }
+    }
+
+    /* ==========================================
+       2. パッド発光＆入力ハンドリング
+       ========================================== */
+    const drumGrid = document.getElementById('drumGrid');
+    const sfxGrid = document.getElementById('sfxGrid');
+    const drumPads = drumGrid.querySelectorAll('.pad');
+    const allPads = document.querySelectorAll('.pad');
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+    let currentKit = 'drum';
+
+    function flashPad(pad) {
+      if (!pad) return;
+      pad.classList.remove('active');
+      void pad.offsetWidth;
+      pad.classList.add('active');
+
+      clearTimeout(pad._timer);
+      pad._timer = setTimeout(() => {
+        pad.classList.remove('active');
+      }, 130);
+    }
+
+    function onPadPress(pad) {
+      if (!pad || pad.classList.contains('dimmed')) return;
+      const soundName = pad.dataset.sound;
+
+      if (currentMode === 'free') {
+        triggerSound(soundName, 1.0);
+        flashPad(pad);
+        return;
+      }
+
+      if (gameState !== 'USER_TURN') return;
+
+      triggerSound(soundName, 1.0);
+      flashPad(pad);
+      evaluateUserInput(soundName);
+    }
+
+    allPads.forEach((pad) => {
+      pad.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        onPadPress(pad);
+      });
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      const key = e.key.toLowerCase();
+      const activeContainer = (currentMode === 'free' && currentKit === 'sfx') ? sfxGrid : drumGrid;
+      const targetPad = activeContainer.querySelector(`.pad[data-key="${key}"]`);
+      if (targetPad) {
+        onPadPress(targetPad);
+      }
+    });
+
+    /* ==========================================
+       3. フリー演奏用ガイドビート（16ステップ・パターン切替＆BPM）
+       ========================================== */
+    const RHYTHM_PATTERNS = {
+      eightBeat: {
+        kick:   [0.36, 0,    0,    0,    0,    0,    0,    0,    0.36, 0,    0.28, 0,    0,    0,    0,    0],
+        snare:  [0,    0,    0,    0,    0.34, 0,    0,    0,    0,    0,    0,    0,    0.34, 0,    0,    0],
+        hihat:  [0.25, 0,    0.15, 0,    0.25, 0,    0.15, 0,    0.25, 0,    0.15, 0,    0.25, 0,    0.15, 0]
+      },
+      fourOnFloor: {
+        kick:   [0.38, 0,    0,    0,    0.38, 0,    0,    0,    0.38, 0,    0,    0,    0.38, 0,    0,    0],
+        snare:  [0,    0,    0,    0,    0.34, 0,    0,    0,    0,    0,    0,    0,    0.34, 0,    0,    0],
+        hihat:  [0.14, 0,    0.26, 0,    0.14, 0,    0.26, 0,    0.14, 0,    0.26, 0,    0.14, 0,    0.26, 0]
+      },
+      funky: {
+        kick:   [0.38, 0,    0,    0.28, 0,    0,    0.34, 0,    0,    0.26, 0.36, 0,    0,    0,    0.25, 0],
+        snare:  [0,    0,    0,    0,    0.36, 0,    0,    0.16, 0,    0,    0,    0,    0.36, 0,    0,    0],
+        hihat:  [0.24, 0.12, 0.18, 0.12, 0.24, 0.12, 0.18, 0.12, 0.24, 0.12, 0.18, 0.12, 0.24, 0.12, 0.18, 0.12]
+      }
+    };
+
+    let isLoopPlaying = false;
+    let currentStep = 0;
+    let loopTimer = null;
+    let bpm = 115;
+    let currentPatternKey = 'eightBeat';
+
+    const loopToggleBtn = document.getElementById('loopToggle');
+    const patternSelect = document.getElementById('patternSelect');
+    const bpmSlider = document.getElementById('bpmSlider');
+    const bpmValue = document.getElementById('bpmValue');
+    const beatDots = document.querySelectorAll('.b-dot');
+
+    function playLoopStep(step) {
+      if (step % 4 === 0) {
+        const beatIndex = step / 4;
+        beatDots.forEach((dot, idx) => {
+          dot.classList.toggle('active', idx === beatIndex);
+        });
+      }
+
+      const pattern = RHYTHM_PATTERNS[currentPatternKey] || RHYTHM_PATTERNS.eightBeat;
+      const kickVol = pattern.kick[step];
+      const snareVol = pattern.snare[step];
+      const hihatVol = pattern.hihat[step];
+
+      if (kickVol > 0) playKick(kickVol);
+      if (snareVol > 0) playSnare(snareVol);
+      if (hihatVol > 0) playClosedHH(hihatVol, false);
+    }
+
+    function startLoop() {
+      initAudio();
+      isLoopPlaying = true;
+      currentStep = 0;
+      loopToggleBtn.textContent = '■ ストップ';
+      loopToggleBtn.classList.add('playing');
+
+      const tick = () => {
+        if (!isLoopPlaying) return;
+        playLoopStep(currentStep);
+        currentStep = (currentStep + 1) % 16;
+        const sixteenthNoteMs = (60 / bpm / 4) * 1000;
+        loopTimer = setTimeout(tick, sixteenthNoteMs);
+      };
+
+      tick();
+    }
+
+    function stopLoop() {
+      isLoopPlaying = false;
+      clearTimeout(loopTimer);
+      loopToggleBtn.textContent = '▶ ガイド';
+      loopToggleBtn.classList.remove('playing');
+      beatDots.forEach((dot) => dot.classList.remove('active'));
+    }
+
+    loopToggleBtn.addEventListener('click', () => {
+      if (isLoopPlaying) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    });
+
+    patternSelect.addEventListener('change', (e) => {
+      currentPatternKey = e.target.value;
+    });
+
+    bpmSlider.addEventListener('input', (e) => {
+      bpm = Number(e.target.value);
+      bpmValue.textContent = bpm;
+    });
+
+    /* ==========================================
+       4. フリーモード用キット切替（ドラム ⇄ 効果音）
+       ========================================== */
+    const kitGroup = document.getElementById('kitGroup');
+    const kitDrumBtn = document.getElementById('kitDrum');
+    const kitSfxBtn = document.getElementById('kitSfx');
+
+    function setKit(kit) {
+      currentKit = kit;
+      if (kit === 'drum') {
+        kitDrumBtn.classList.add('active');
+        kitSfxBtn.classList.remove('active');
+        drumGrid.classList.remove('hidden');
+        sfxGrid.classList.add('hidden');
+      } else {
+        kitSfxBtn.classList.add('active');
+        kitDrumBtn.classList.remove('active');
+        sfxGrid.classList.remove('hidden');
+        drumGrid.classList.add('hidden');
+      }
+    }
+
+    kitDrumBtn.addEventListener('click', () => setKit('drum'));
+    kitSfxBtn.addEventListener('click', () => setKit('sfx'));
+
+    /* ==========================================
+       5. まねっこゲーム ロジック＆モード切替
+       ========================================== */
+    const PAD_POOLS = {
+      easy:   ['closedHH', 'snare', 'kick'],
+      normal: ['tomHigh', 'tomLow', 'tomFloor', 'closedHH', 'snare', 'kick'],
+      hard:   ['crash', 'openHH', 'sfx', 'tomHigh', 'tomLow', 'tomFloor', 'closedHH', 'snare', 'kick']
+    };
+
+    const BASE_LENGTH = {
+      easy:   2,
+      normal: 3,
+      hard:   4
+    };
+
+    let currentMode = 'manekko';
+    let difficulty = 'easy';
+    let gameState = 'IDLE';
+    let level = 1;
+    let sequence = [];
+    let userIndex = 0;
+    let runToken = 0;
+
+    const modeManekkoBtn = document.getElementById('modeManekko');
+    const modeFreeBtn = document.getElementById('modeFree');
+    const diffGroup = document.getElementById('diffGroup');
+    const diffBtns = document.querySelectorAll('.diff-btn');
+    const manekkoPanel = document.getElementById('manekkoPanel');
+    const freePanel = document.getElementById('freePanel');
+    const statusText = document.getElementById('statusText');
+    const levelLabel = document.getElementById('levelLabel');
+    const progressDots = document.getElementById('progressDots');
+    const listenBtn = document.getElementById('listenBtn');
+    const startBtn = document.getElementById('startBtn');
+
+    function updateActivePadsByDifficulty() {
+      if (currentMode === 'free') {
+        drumPads.forEach((p) => p.classList.remove('dimmed'));
+        return;
+      }
+      const allowed = PAD_POOLS[difficulty];
+      drumPads.forEach((pad) => {
+        const isAllowed = allowed.includes(pad.dataset.sound);
+        pad.classList.toggle('dimmed', !isAllowed);
+      });
+    }
+
+    function renderProgressDots(total, doneCount) {
+      progressDots.innerHTML = '';
+      for (let i = 0; i < total; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'p-dot' + (i < doneCount ? ' done' : '');
+        progressDots.appendChild(dot);
+      }
+    }
+
+    function generateSequence() {
+      const pool = PAD_POOLS[difficulty];
+      const length = BASE_LENGTH[difficulty] + (level - 1);
+      const seq = [];
+      for (let i = 0; i < length; i++) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        seq.push(pick);
+      }
+      return seq;
+    }
+
+    async function playDemo(token) {
+      gameState = 'PLAYING_DEMO';
+      listenBtn.disabled = true;
+      startBtn.disabled = true;
+      userIndex = 0;
+      renderProgressDots(sequence.length, 0);
+      statusText.textContent = 'よくみて・きいてね！';
+
+      await sleep(550);
+      if (token !== runToken) return;
+
+      const interval = difficulty === 'hard' ? 560 : 650;
+
+      for (const soundName of sequence) {
+        if (token !== runToken) return;
+        const pad = drumGrid.querySelector(`.pad[data-sound="${soundName}"]`);
+        triggerSound(soundName, 1.0);
+        flashPad(pad);
+        await sleep(interval);
+      }
+
+      if (token !== runToken) return;
+      gameState = 'USER_TURN';
+      statusText.textContent = 'きみの ばん！（おなじ じゅんばんで タップ）';
+      listenBtn.disabled = false;
+      startBtn.disabled = false;
+    }
+
+    async function startNewRound() {
+      initAudio();
+      const token = ++runToken;
+      levelLabel.textContent = `レベル ${level}`;
+      sequence = generateSequence();
+      await playDemo(token);
+    }
+
+    async function evaluateUserInput(soundName) {
+      const expected = sequence[userIndex];
+      const token = runToken;
+
+      if (soundName === expected) {
+        userIndex++;
+        renderProgressDots(sequence.length, userIndex);
+
+        if (userIndex >= sequence.length) {
+          gameState = 'FEEDBACK';
+          listenBtn.disabled = true;
+          startBtn.disabled = true;
+          statusText.textContent = 'だいせいかい！！つぎへ すすむよ♪';
+          await sleep(250);
+          if (token !== runToken) return;
+          playFanfare();
+
+          await sleep(1100);
+          if (token !== runToken) return;
+          level++;
+          startNewRound();
+        }
+      } else {
+        gameState = 'FEEDBACK';
+        listenBtn.disabled = true;
+        startBtn.disabled = true;
+        statusText.textContent = 'おしい！もういちど きいてみよう';
+
+        await sleep(1000);
+        if (token !== runToken) return;
+        await playDemo(token);
+      }
+    }
+
+    function setMode(mode) {
+      runToken++;
+      currentMode = mode;
+
+      if (mode === 'manekko') {
+        stopLoop();
+        setKit('drum');
+        modeManekkoBtn.classList.add('active');
+        modeFreeBtn.classList.remove('active');
+        diffGroup.classList.remove('hidden');
+        kitGroup.classList.add('hidden');
+        manekkoPanel.classList.remove('hidden');
+        freePanel.classList.add('hidden');
+
+        level = 1;
+        levelLabel.textContent = 'レベル 1';
+        gameState = 'IDLE';
+        statusText.textContent = '「スタート」をおしてね！';
+        renderProgressDots(0, 0);
+        listenBtn.disabled = true;
+        startBtn.disabled = false;
+      } else {
+        modeFreeBtn.classList.add('active');
+        modeManekkoBtn.classList.remove('active');
+        diffGroup.classList.add('hidden');
+        kitGroup.classList.remove('hidden');
+        manekkoPanel.classList.add('hidden');
+        freePanel.classList.remove('hidden');
+        gameState = 'IDLE';
+      }
+
+      updateActivePadsByDifficulty();
+    }
+
+    modeManekkoBtn.addEventListener('click', () => setMode('manekko'));
+    modeFreeBtn.addEventListener('click', () => setMode('free'));
+
+    diffBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        diffBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        difficulty = btn.dataset.diff;
+        level = 1;
+        runToken++;
+        gameState = 'IDLE';
+        levelLabel.textContent = 'レベル 1';
+        statusText.textContent = '「スタート」をおしてね！';
+        renderProgressDots(0, 0);
+        listenBtn.disabled = true;
+        startBtn.disabled = false;
+        updateActivePadsByDifficulty();
+      });
+    });
+
+    startBtn.addEventListener('click', () => {
+      level = 1;
+      startNewRound();
+    });
+
+    listenBtn.addEventListener('click', () => {
+      if (gameState !== 'USER_TURN' || sequence.length === 0) return;
+      initAudio();
+      const token = ++runToken;
+      playDemo(token);
+    });
+
+    updateActivePadsByDifficulty();
+  </script>
+</body>
+</html>
