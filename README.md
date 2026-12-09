@@ -1,2 +1,2 @@
-# satoshi_games
+# kira_games
 いろんなゲームをちょっとずつ♪
