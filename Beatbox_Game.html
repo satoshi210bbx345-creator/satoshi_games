@@ -440,6 +440,8 @@
           <option value="eightBeat">8ビート</option>
           <option value="fourOnFloor">4つ打ち</option>
           <option value="funky">ファンキー</option>
+          <option value="dnb">ドラムンベース</option>
+          <option value="jazz">ジャズ</option>
         </select>
       </div>
 
@@ -459,6 +461,7 @@
 
   <!-- パッド1：ドラムセット9パッド -->
   <div id="drumGrid" class="pad-grid">
+    <!-- 上段：クラッシュ / オープンHH / 効果音 -->
     <button class="pad cymbal-crash" data-sound="crash" data-key="q">
       <span class="key-badge">Q</span>
       <span class="pad-icon">💥</span>
@@ -480,6 +483,7 @@
       <span class="pad-sub">SFX</span>
     </button>
 
+    <!-- 中段：タム High / Low / Floor -->
     <button class="pad tom-high" data-sound="tomHigh" data-key="a">
       <span class="key-badge">A</span>
       <span class="pad-icon">🥁</span>
@@ -501,25 +505,26 @@
       <span class="pad-sub">FLOOR TOM</span>
     </button>
 
-    <button class="pad hihat-closed" data-sound="closedHH" data-key="z">
+    <!-- 下段：スネア（左） / キック（中） / クローズHH（右） -->
+    <button class="pad snare" data-sound="snare" data-key="z">
       <span class="key-badge">Z</span>
-      <span class="pad-icon">🔒</span>
-      <span class="pad-label">クローズ<br>ハイハット</span>
-      <span class="pad-sub">CLOSED HH</span>
-    </button>
-
-    <button class="pad snare" data-sound="snare" data-key="x">
-      <span class="key-badge">X</span>
       <span class="pad-icon">⚡</span>
       <span class="pad-label">スネア</span>
       <span class="pad-sub">SNARE</span>
     </button>
 
-    <button class="pad kick" data-sound="kick" data-key="c">
-      <span class="key-badge">C</span>
+    <button class="pad kick" data-sound="kick" data-key="x">
+      <span class="key-badge">X</span>
       <span class="pad-icon">🔥</span>
       <span class="pad-label">キック</span>
       <span class="pad-sub">KICK</span>
+    </button>
+
+    <button class="pad hihat-closed" data-sound="closedHH" data-key="c">
+      <span class="key-badge">C</span>
+      <span class="pad-icon">🔒</span>
+      <span class="pad-label">クローズ<br>ハイハット</span>
+      <span class="pad-sub">CLOSED HH</span>
     </button>
   </div>
 
@@ -603,8 +608,6 @@
     let activeOpenHHGain = null;
 
     // 全要素共通の音量バランス倍率
-    // ・kick / tomLow / tomFloor はしっかり上げる
-    // ・その他（ハイハット・シンバル・クラップ・高音/鋭いSFX等）は控えめに下げる
     const SOUND_BALANCE = {
       // ドラム（上げる系）
       kick:     1.35,
@@ -619,7 +622,7 @@
       crash:    0.60,
       sfx:      0.72,
 
-      // 効果音セット（どーんは低音系なのでやや高め、その他は耳に痛くないよう抑えめ）
+      // 効果音セット
       boom:     1.18,
       boo:      0.78,
       spring:   0.72,
@@ -639,7 +642,6 @@
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AudioContext();
 
-        // 低音ブースト時の音割れを防ぐコンプレッサーを出力段に配置
         const compressor = audioCtx.createDynamicsCompressor();
         compressor.threshold.setValueAtTime(-14, audioCtx.currentTime);
         compressor.knee.setValueAtTime(18, audioCtx.currentTime);
@@ -1239,23 +1241,38 @@
     });
 
     /* ==========================================
-       3. フリー演奏用ガイドビート（16ステップ・パターン切替＆BPM）
+       3. フリー演奏用ガイドビート（16ステップ・パターン切替＆自動BPM）
        ========================================== */
     const RHYTHM_PATTERNS = {
       eightBeat: {
+        defaultBpm: 115,
         kick:   [0.36, 0,    0,    0,    0,    0,    0,    0,    0.36, 0,    0.28, 0,    0,    0,    0,    0],
         snare:  [0,    0,    0,    0,    0.34, 0,    0,    0,    0,    0,    0,    0,    0.34, 0,    0,    0],
         hihat:  [0.25, 0,    0.15, 0,    0.25, 0,    0.15, 0,    0.25, 0,    0.15, 0,    0.25, 0,    0.15, 0]
       },
       fourOnFloor: {
+        defaultBpm: 126,
         kick:   [0.38, 0,    0,    0,    0.38, 0,    0,    0,    0.38, 0,    0,    0,    0.38, 0,    0,    0],
         snare:  [0,    0,    0,    0,    0.34, 0,    0,    0,    0,    0,    0,    0,    0.34, 0,    0,    0],
         hihat:  [0.14, 0,    0.26, 0,    0.14, 0,    0.26, 0,    0.14, 0,    0.26, 0,    0.14, 0,    0.26, 0]
       },
       funky: {
+        defaultBpm: 105,
         kick:   [0.38, 0,    0,    0.28, 0,    0,    0.34, 0,    0,    0.26, 0.36, 0,    0,    0,    0.25, 0],
         snare:  [0,    0,    0,    0,    0.36, 0,    0,    0.16, 0,    0,    0,    0,    0.36, 0,    0,    0],
         hihat:  [0.24, 0.12, 0.18, 0.12, 0.24, 0.12, 0.18, 0.12, 0.24, 0.12, 0.18, 0.12, 0.24, 0.12, 0.18, 0.12]
+      },
+      dnb: {
+        defaultBpm: 165,
+        kick:   [0.40, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0.35, 0,    0,    0,    0,    0],
+        snare:  [0,    0,    0,    0,    0.38, 0,    0,    0,    0,    0,    0,    0,    0.38, 0,    0,    0.14],
+        hihat:  [0.24, 0.12, 0.18, 0.12, 0.24, 0.12, 0.18, 0.12, 0.24, 0.12, 0.18, 0.12, 0.24, 0.12, 0.18, 0.12]
+      },
+      jazz: {
+        defaultBpm: 92,
+        kick:   [0.24, 0,    0,    0,    0,    0,    0,    0,    0,    0,    0.18, 0,    0,    0,    0,    0],
+        snare:  [0,    0,    0,    0,    0.14, 0,    0.10, 0,    0,    0,    0,    0,    0.14, 0,    0,    0.11],
+        hihat:  [0.22, 0,    0,    0.15, 0,    0,    0.20, 0,    0,    0.15, 0,    0,    0.22, 0,    0,    0.16]
       }
     };
 
@@ -1270,6 +1287,12 @@
     const bpmSlider = document.getElementById('bpmSlider');
     const bpmValue = document.getElementById('bpmValue');
     const beatDots = document.querySelectorAll('.b-dot');
+
+    function setBpm(newBpm) {
+      bpm = newBpm;
+      bpmSlider.value = newBpm;
+      bpmValue.textContent = newBpm;
+    }
 
     function playLoopStep(step) {
       if (step % 4 === 0) {
@@ -1325,11 +1348,14 @@
 
     patternSelect.addEventListener('change', (e) => {
       currentPatternKey = e.target.value;
+      const selectedPattern = RHYTHM_PATTERNS[currentPatternKey];
+      if (selectedPattern && selectedPattern.defaultBpm) {
+        setBpm(selectedPattern.defaultBpm);
+      }
     });
 
     bpmSlider.addEventListener('input', (e) => {
-      bpm = Number(e.target.value);
-      bpmValue.textContent = bpm;
+      setBpm(Number(e.target.value));
     });
 
     /* ==========================================
@@ -1361,9 +1387,9 @@
        5. まねっこゲーム ロジック＆モード切替
        ========================================== */
     const PAD_POOLS = {
-      easy:   ['closedHH', 'snare', 'kick'],
-      normal: ['tomHigh', 'tomLow', 'tomFloor', 'closedHH', 'snare', 'kick'],
-      hard:   ['crash', 'openHH', 'sfx', 'tomHigh', 'tomLow', 'tomFloor', 'closedHH', 'snare', 'kick']
+      easy:   ['snare', 'kick', 'closedHH'],
+      normal: ['tomHigh', 'tomLow', 'tomFloor', 'snare', 'kick', 'closedHH'],
+      hard:   ['crash', 'openHH', 'sfx', 'tomHigh', 'tomLow', 'tomFloor', 'snare', 'kick', 'closedHH']
     };
 
     const BASE_LENGTH = {
